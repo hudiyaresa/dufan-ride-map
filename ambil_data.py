@@ -186,7 +186,11 @@ def susun_osm(d: dict) -> tuple[dict, list[list[float]], list[dict], list[dict]]
                              "kesehatan" if t.get("healthcare") else "pintu")
             if t.get("building") == "mosque":
                 jenis = "place_of_worship"
-            fasilitas.append({"nama": nama, "jenis": jenis, "lat": r6(titik[0]), "lon": r6(titik[1])})
+            # outside the park only gates, toilets and prayer rooms are useful (no outside food allowed in Dufan)
+            di_dalam = not batas or dalam_poligon(titik[0], titik[1], batas)
+            if di_dalam or jenis in ("pintu", "toilets", "place_of_worship"):
+                fasilitas.append({"nama": nama, "jenis": jenis, "lat": r6(titik[0]), "lon": r6(titik[1]),
+                                  "sumber": "OpenStreetMap"})
             if e["type"] != "way":
                 continue
         if e["type"] != "way":
@@ -260,7 +264,8 @@ def baca_fasilitas_manual() -> list[dict]:
         return []
     with p.open(encoding="utf-8-sig") as f:
         return [{"nama": r["nama"], "jenis": r["jenis"], "lat": float(r["lat"]), "lon": float(r["lon"]),
-                 "sumber": r.get("sumber", "")} for r in csv.DictReader(f) if r.get("lat")]
+                 "sumber": r.get("sumber", ""), **({"ket": r["ket"].strip()} if (r.get("ket") or "").strip() else {})}
+                for r in csv.DictReader(f) if r.get("lat")]
 
 
 def baca_deskripsi() -> dict[str, str]:
