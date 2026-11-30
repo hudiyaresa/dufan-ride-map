@@ -82,8 +82,32 @@ try:
         page.mouse.wheel(0, -300)
         page.wait_for_timeout(500)
 
+        # gallery and detail pages
+        page.select_option("#tinggi", "105-110")
+        page.click("#nav a[data-v=galeri]")
+        page.wait_for_timeout(1500)
+        print("galeri: kartu", page.locator(".kartu").count(), "| kelompok", page.locator("#galeri .kelompok").all_inner_texts())
+        page.screenshot(path=str(OUT / "10_galeri.png"))
+        page.locator(".kartu", has_text="Gajah Beledug").first.click()
+        page.wait_for_timeout(1200)
+        print("detail:", page.locator("#detail h2").inner_text(), "| foto", page.locator("#detail .strip img").count(),
+              "| url", page.url.split("/")[-1])
+        page.screenshot(path=str(OUT / "11_detail.png"))
+        page.click("#detail [data-a=ke-peta]")
+        page.wait_for_timeout(1500)
+        print("ke peta: popup terbuka", page.locator(".leaflet-popup .foto-pop").count() == 1, "| url", page.url.split("/")[-1])
+        page.screenshot(path=str(OUT / "12_popup.png"))
+        page.go_back()
+        page.wait_for_timeout(600)
+        print("tombol back browser kembali ke:", page.url.split("/")[-1])
+        page.goto(f"http://127.0.0.1:{PORT}/#galeri")
+        page.wait_for_timeout(800)
+        page.click("[data-a=simpan-foto]")
+        page.wait_for_function("document.querySelector('[data-a=simpan-foto]').textContent.includes('tersimpan untuk offline')", timeout=60000)
+        print("simpan foto:", page.locator("[data-a=simpan-foto]").inner_text())
+
         # offline: service worker must be active, then reload offline
-        page.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.controller !== null || true")
+        page.goto(f"http://127.0.0.1:{PORT}/#peta")
         page.reload(wait_until="networkidle")
         page.wait_for_timeout(1500)
         sw = page.evaluate("navigator.serviceWorker.controller ? 'aktif' : 'belum'")
@@ -94,6 +118,11 @@ try:
         print("offline: label wahana", page.locator(".label-wahana").count(), "| status", page.locator("#status-net").inner_text(),
               "| rencana tersimpan", page.locator("#n-rencana").inner_text())
         page.screenshot(path=str(OUT / "6_offline.png"))
+        page.goto(f"http://127.0.0.1:{PORT}/#galeri")
+        page.wait_for_timeout(2000)
+        tampil = page.evaluate("[...document.querySelectorAll('.kartu img')].filter(i => i.complete && i.naturalWidth > 0).length")
+        print("offline: foto galeri tampil", tampil, "dari", page.locator(".kartu img").count())
+        page.screenshot(path=str(OUT / "13_galeri_offline.png"))
         ctx.set_offline(False)
 
         # desktop layout
