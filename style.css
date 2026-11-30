@@ -86,6 +86,15 @@ button, select, input { font: inherit; }
 .sembunyi-label .label-wahana { display: none; }
 .redup { opacity: .3; }
 .fasil { font-size: 18px; line-height: 22px; text-align: center; text-shadow: 0 0 3px #fff; }
+.fasil-toilet, .fasil-makan, .fasil-mushola { font-size: 15px; line-height: 24px; background: #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.fasil-toilet { border: 2px solid #0ea5e9; }
+.fasil-makan { border: 2px solid #f97316; }
+.fasil-mushola { border: 2px solid #16a34a; }
+#fasil-toggle { position: absolute; left: 10px; top: 12px; z-index: 900; display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 80px); }
+#fasil-toggle button { padding: 6px 10px; border-radius: 999px; border: 1px solid #cbd5e1; background: #ffffffee; font-size: 13px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+#fasil-toggle button small { color: var(--abu); }
+#fasil-toggle button.aktif { background: var(--biru); color: #fff; border-color: var(--biru); }
+#fasil-toggle button.aktif small { color: #cbd5e1; }
 .fasil-label { font-size: 10px; }
 .saya { width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 2px #2563eb55, 0 1px 4px #0006; }
 .urut { width: 22px; height: 22px; border-radius: 50%; background: #111827; color: #fff; font: 700 12px/22px system-ui; text-align: center; border: 2px solid #fff; }
