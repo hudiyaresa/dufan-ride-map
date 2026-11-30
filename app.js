@@ -132,7 +132,9 @@
     const jrk = w.lat != null ? fmtM(jarak(titikAwal(), w) * FAKTOR_JALAN) + (saya ? ' dari kamu' : ' dari pintu masuk') : '';
     const div = document.createElement('div');
     div.className = 'popup';
-    div.innerHTML = `<h3>${w.pasti ? '' : '~'}${esc(w.nama)}</h3>
+    div.innerHTML = `${w.foto ? `<img class="foto-pop" src="${esc(w.foto[0])}" alt="Foto ${esc(w.nama)}" data-a="detail" loading="lazy">` : ''}
+      <h3>${w.pasti ? '' : '~'}${esc(w.nama)}</h3>
+      ${w.ringkas ? `<p>${esc(w.ringkas)}</p>` : ''}
       <p>${esc(KAT[w.kategori].label)}${w.kawasan ? ' · ' + esc(w.kawasan.replace(/^Kawasan /, '')) : ''} · ${esc(syarat(w))}</p>
       ${status(w) === 'tidak' ? '<p class="peringatan">Belum boleh untuk tinggi yang dipilih.</p>' : ''}
       ${status(w) === 'ragu' ? `<p class="peringatan">Batas ${esc(syarat(w))}. Ukur anak di papan ukur depan wahana.</p>` : ''}
@@ -140,6 +142,7 @@
       ${jrk ? `<p>±${jrk} jalan kaki</p>` : ''}
       <p class="kecil">${w.pasti ? 'Posisi tercatat' : 'Posisi perkiraan'}: ${esc(w.sumber || '')}${w.catatan ? '. ' + esc(w.catatan) : ''}</p>
       <div class="tombol">
+        <button data-a="detail">Foto &amp; detail</button>
         <button data-a="rencana">${diRencana ? 'Hapus dari rencana' : '+ Rencana'}</button>
         <button data-a="sudah">${sudah ? 'Belum naik' : '✓ Sudah naik'}</button>
         <button data-a="koreksi" title="Simpan posisi GPS kamu sebagai lokasi wahana ini">Saya di sini</button>
@@ -150,6 +153,7 @@
       if (a === 'rencana') toggle(st.rencana, w.id);
       else if (a === 'sudah') toggle(st.sudah, w.id);
       else if (a === 'koreksi') return koreksi(w);
+      else if (a === 'detail') { map.closePopup(); location.hash = '#wahana-' + w.id; return; }
       else return;
       map.closePopup(); segarkan();
     });
@@ -303,6 +307,8 @@
     </div>`;
     $('#tab-rencana').innerHTML = html;
     $('#n-rencana').textContent = r.urut.length ? `(${r.urut.length})` : '';
+    if (!$('#galeri').hidden) renderGaleri();
+    if (!$('#detail').hidden) renderDetail(detailId);
   }
 
   function klikDaftar(e) {
@@ -312,13 +318,7 @@
     switch (a.dataset.a) {
       case 'rencana': toggle(st.rencana, w.id); segarkan(); break;
       case 'sudah': toggle(st.sudah, w.id); segarkan(); break;
-      case 'lihat':
-        if (w.lat == null) { toast('Lokasi ' + w.nama + ' belum tercatat. Lihat papan peta atau tanya petugas.', 3500); break; }
-        $('#lembar').classList.add('tertutup');
-        if (!map.hasLayer(penanda[w.id])) penanda[w.id].addTo(map);
-        map.flyTo([w.lat, w.lon], Math.max(map.getZoom(), 18.5), { duration: 0.6 });
-        setTimeout(() => penanda[w.id].openPopup(), 650);
-        break;
+      case 'lihat': terbangKe(w); break;
       case 'isi-cocok':
         wahana.forEach(x => { if (status(x) === 'ya' && x.lat != null && !st.sudah.includes(x.id) && !st.rencana.includes(x.id)) st.rencana.push(x.id); });
         simpan(); segarkan(); toast('Rencana diisi. Urutan mulai dari yang terdekat.');
@@ -327,6 +327,13 @@
       case 'reset-sudah': if (confirm('Hapus semua tanda sudah naik?')) { st.sudah = []; simpan(); segarkan(); } break;
       case 'ekspor': ekspor(); break;
     }
+  }
+  function terbangKe(w) {
+    if (w.lat == null) return toast('Lokasi ' + w.nama + ' belum tercatat. Lihat papan peta atau tanya petugas.', 3500);
+    $('#lembar').classList.add('tertutup');
+    if (!map.hasLayer(penanda[w.id])) penanda[w.id].addTo(map);
+    map.flyTo([w.lat, w.lon], Math.max(map.getZoom(), 18.5), { duration: 0.6 });
+    setTimeout(() => penanda[w.id].openPopup(), 650);
   }
   $('#tab-daftar').addEventListener('click', klikDaftar);
   $('#tab-rencana').addEventListener('click', klikDaftar);
@@ -349,7 +356,7 @@
     $('#lembar').classList.remove('tertutup');
   }));
   $('#pegangan').addEventListener('click', () => $('#lembar').classList.toggle('tertutup'));
-  $('#cari').addEventListener('focus', () => $('#lembar').classList.remove('tertutup'));
+  $('#cari').addEventListener('focus', () => { if (tampilan === 'peta') $('#lembar').classList.remove('tertutup'); });
 
   // ------------------------------------------------------------------ GPS
   let tandaSaya = null, lingkar = null;
@@ -424,11 +431,131 @@
   function net() { const el = $('#status-net'); el.textContent = navigator.onLine ? '● online' : '○ offline'; }
   addEventListener('online', net); addEventListener('offline', net); net();
 
+  // ------------------------------------------------------------------ pages: #peta, #galeri, #wahana-<id>
+  let tampilan = 'peta', detailId = null, langkahInternal = 0;
+  const LABEL_STATUS = { ya: 'Cocok', ragu: 'Ukur dulu', tidak: 'Belum boleh' };
+  function lencana(w) {
+    if (st.sudah.includes(w.id)) return '<span class="lencana sudah">✓ Sudah</span>';
+    if (!st.tinggi) return '';
+    const s = status(w);
+    return `<span class="lencana ${s}">${LABEL_STATUS[s]}</span>`;
+  }
+  // gallery order follows the same groups as the ride list
+  function urutanGaleri() {
+    const daftar = wahana.filter(cocok);
+    const rank = w => st.sudah.includes(w.id) ? 2 : ({ ya: 0, ragu: 1, tidak: 3 })[status(w)];
+    return daftar.slice().sort((a, b) => rank(a) - rank(b) || a.nama.localeCompare(b.nama, 'id'));
+  }
+  function renderGaleri() {
+    const urut = urutanGaleri();
+    const judul = ['Cocok', 'Ukur tinggi dulu', 'Sudah dinaiki', 'Belum boleh untuk tinggi ini'];
+    const rank = w => st.sudah.includes(w.id) ? 2 : ({ ya: 0, ragu: 1, tidak: 3 })[status(w)];
+    const pakaiGrup = !!st.tinggi || st.sudah.length > 0;
+    let isi = '', grupLalu = -1;
+    urut.forEach(w => {
+      const g = rank(w);
+      if (pakaiGrup && g !== grupLalu) { isi += `<div class="kelompok">${judul[g]}</div>`; grupLalu = g; }
+      const kelas = st.sudah.includes(w.id) ? 'sudah' : status(w);
+      isi += `<a class="kartu ${kelas}" href="#wahana-${w.id}">
+        ${w.foto ? `<img src="${esc(w.foto[0])}" alt="" loading="lazy">` : '<img alt="">'}
+        ${lencana(w)}
+        <div class="info"><div class="nama">${esc(w.nama)}</div>
+        <div class="sub"><span class="titik-kat" style="background:${KAT[w.kategori].warna}"></span>${esc(KAT[w.kategori].label)} · ${esc(syarat(w))}</div></div></a>`;
+    });
+    $('#galeri').innerHTML = `<div class="galeri-atas"><span>${urut.length} wahana. Ketuk foto untuk detail.</span>
+      <button data-a="simpan-foto">Simpan semua foto untuk offline (±2,5 MB)</button></div>
+      <div class="grid">${isi || '<div class="kosong">Tidak ada wahana yang cocok.</div>'}</div>`;
+  }
+  function renderDetail(id) {
+    const w = byId[id];
+    if (!w) { location.hash = '#galeri'; return; }
+    detailId = id;
+    const urut = urutanGaleri(), i = urut.findIndex(x => x.id === id);
+    const sebelum = i > 0 ? urut[i - 1] : null, sesudah = i >= 0 && i < urut.length - 1 ? urut[i + 1] : null;
+    const s = status(w), sudah = st.sudah.includes(w.id), diRencana = st.rencana.includes(w.id);
+    const foto = (w.foto || []).map((u, k) => `<img src="${esc(u)}" alt="Foto ${k + 1} ${esc(w.nama)}">`).join('');
+    $('#detail').innerHTML = `<div class="detail-atas">
+        <button data-a="kembali">← Kembali</button><span class="spasi"></span>
+        ${sebelum ? `<a href="#wahana-${sebelum.id}" aria-label="Wahana sebelumnya">‹</a>` : ''}
+        ${sesudah ? `<a href="#wahana-${sesudah.id}" aria-label="Wahana berikutnya">›</a>` : ''}
+      </div>
+      ${foto ? `<div class="strip">${foto}</div>` : ''}
+      <div class="isi-detail">
+        ${(w.foto || []).length > 1 ? `<div class="meta">Geser foto untuk melihat ${w.foto.length} foto.</div>` : ''}
+        <h2>${esc(w.nama)}</h2>
+        <div class="meta"><span class="titik-kat" style="background:${KAT[w.kategori].warna}"></span>${esc(KAT[w.kategori].label)}${w.kawasan ? ' · ' + esc(w.kawasan.replace(/^Kawasan /, '')) : ''} · ${esc(syarat(w))}</div>
+        <div class="status">${lencana(w)}</div>
+        ${w.ringkas ? `<p class="ringkas-teks">${esc(w.ringkas)}</p>` : ''}
+        ${!sudah && s === 'ragu' ? `<p class="peringatan">Batas ${esc(syarat(w))}. Ukur anak di papan ukur depan wahana.</p>` : ''}
+        ${!sudah && s === 'tidak' ? '<p class="peringatan">Belum boleh untuk tinggi yang dipilih.</p>' : ''}
+        ${w.peringatan ? `<p class="peringatan">${esc(w.peringatan)}</p>` : ''}
+        ${w.lat == null ? '<p class="meta">Lokasi di peta belum tercatat.</p>' : (w.pasti ? '' : '<p class="meta">Titik di peta masih perkiraan.</p>')}
+        <div class="tombol">
+          <button data-a="rencana" class="${diRencana ? 'on' : ''}">${diRencana ? '★ Di rencana' : '+ Rencana'}</button>
+          <button data-a="sudah" class="${sudah ? 'on' : ''}">${sudah ? '✓ Sudah naik' : '✓ Tandai sudah naik'}</button>
+          ${w.lat != null ? '<button data-a="ke-peta">Lihat di peta</button>' : ''}
+          <a href="${esc(w.link)}" target="_blank" rel="noopener">ancol.com</a>
+        </div>
+        <p class="kredit">Foto: ancol.com. Penjelasan singkat ditulis untuk peta ini.</p>
+      </div>`;
+    $('#detail').scrollTop = 0;
+  }
+  function rute() {
+    const h = location.hash || '#peta';
+    const m = h.match(/^#wahana-(\d+)/);
+    tampilan = m ? 'detail' : (h === '#galeri' ? 'galeri' : 'peta');
+    $('#galeri').hidden = tampilan !== 'galeri';
+    $('#detail').hidden = tampilan !== 'detail';
+    $('#lembar').hidden = tampilan !== 'peta';
+    $('#kontrol').hidden = tampilan !== 'peta';
+    document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('aktif', a.dataset.v === (tampilan === 'detail' ? 'galeri' : tampilan)));
+    if (tampilan === 'galeri') renderGaleri();
+    if (tampilan === 'detail') renderDetail(+m[1]);
+    if (tampilan === 'peta') {
+      map.invalidateSize();
+      if (tujuanPeta) { const w = tujuanPeta; tujuanPeta = null; setTimeout(() => terbangKe(w), 50); }
+    }
+  }
+  let tujuanPeta = null;
+  addEventListener('hashchange', () => { langkahInternal++; rute(); });
+  $('#galeri').addEventListener('click', e => {
+    const b = e.target.closest('[data-a="simpan-foto"]'); if (b) simpanFoto(b);
+  });
+  $('#detail').addEventListener('click', e => {
+    const a = e.target.closest('[data-a]'); if (!a) return;
+    const w = byId[detailId];
+    switch (a.dataset.a) {
+      case 'kembali': langkahInternal > 0 ? history.back() : (location.hash = '#galeri'); break;
+      case 'rencana': toggle(st.rencana, w.id); segarkan(); break;
+      case 'sudah': toggle(st.sudah, w.id); segarkan(); break;
+      case 'ke-peta': tujuanPeta = w; location.hash = '#peta'; break;
+    }
+  });
+  async function simpanFoto(tombol) {
+    if (!('caches' in window)) return toast('Browser ini tidak bisa menyimpan foto offline.');
+    const urls = [...new Set(wahana.flatMap(w => w.foto || []))];
+    tombol.disabled = true;
+    let ok = 0;
+    try {
+      const c = await caches.open('dufan-foto');
+      for (const u of urls) {
+        try {
+          if (!(await c.match(u))) await c.put(u, await fetch(u, { mode: 'no-cors' }));
+          ok++;
+          tombol.textContent = `Menyimpan foto ${ok}/${urls.length}...`;
+        } catch (e) { /* skip one photo */ }
+      }
+    } catch (e) { /* storage full or blocked */ }
+    tombol.textContent = `${ok} dari ${urls.length} foto tersimpan untuk offline`;
+    toast(ok === urls.length ? 'Semua foto bisa dilihat tanpa internet.' : 'Sebagian foto belum tersimpan. Coba lagi saat sinyal bagus.');
+  }
+
   // info dialog
   $('#tgl-data').textContent = D.dibuat;
   $('#btn-info').addEventListener('click', () => $('#info').showModal ? $('#info').showModal() : $('#info').setAttribute('open', ''));
 
   segarkan();
+  rute();
 
   // offline cache
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
