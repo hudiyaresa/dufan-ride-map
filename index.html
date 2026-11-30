@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Peta Wahana Dufan</title>
+<meta name="description" content="Peta wahana Dunia Fantasi (Dufan) Ancol yang tetap jalan tanpa internet: posisi kamu, filter tinggi badan, rencana rute.">
+<meta name="theme-color" content="#1e3a8a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="atas">
+  <div class="baris">
+    <h1>Peta Wahana Dufan</h1>
+    <span id="status-net" class="net" title="Status koneksi"></span>
+    <button id="btn-info" class="ikon" aria-label="Tentang peta ini">i</button>
+  </div>
+  <input id="cari" type="search" placeholder="Cari wahana, mis. Tornado" autocomplete="off">
+  <div class="baris chips" id="chips"></div>
+  <div class="baris">
+    <label class="tinggi">Tinggi anak
+      <select id="tinggi">
+        <option value="">semua</option>
+        <option value="90">di bawah 100 cm</option>
+        <option value="100">100 cm</option>
+        <option value="105-110">105-110 cm</option>
+        <option value="110">110 cm</option>
+        <option value="120">120 cm</option>
+        <option value="125">125 cm</option>
+        <option value="135">135 cm</option>
+        <option value="145">145 cm ke atas</option>
+      </select>
+    </label>
+    <a class="status-wahana" href="https://www.ancol.com/acara/informasi-wahana-ancol--348" target="_blank" rel="noopener">Wahana tutup hari ini?</a>
+  </div>
+</header>
+
+<main id="area">
+<div id="peta" aria-label="Peta Dufan"></div>
+
+<div id="kontrol">
+  <button id="btn-gps" class="bulat" aria-label="Lokasi saya" title="Lokasi saya">&#9678;</button>
+  <button id="btn-pas" class="bulat" aria-label="Seluruh Dufan" title="Seluruh Dufan">&#9635;</button>
+  <button id="btn-ubin" class="bulat kecil" aria-label="Peta jalan online" title="Latar peta OpenStreetMap (butuh internet)">OSM</button>
+</div>
+
+<section id="lembar" class="tertutup">
+  <button id="pegangan" aria-label="Buka atau tutup daftar"><span></span></button>
+  <div class="tab">
+    <button data-tab="daftar" class="aktif">Wahana <b id="n-daftar"></b></button>
+    <button data-tab="rencana">Rencana <b id="n-rencana"></b></button>
+  </div>
+  <div id="tab-daftar" class="isi"></div>
+  <div id="tab-rencana" class="isi" hidden></div>
+</section>
+</main>
+
+<div id="toast" role="status"></div>
+<div id="dekat" role="alert" hidden>
+  <span id="dekat-teks"></span>
+  <button id="dekat-ya">&#10003; Sudah naik</button>
+  <button id="dekat-tidak">Belum</button>
+</div>
+
+<dialog id="info">
+  <h2>Tentang peta ini</h2>
+  <p>Peta tidak resmi untuk pengunjung Dufan. Setelah dibuka sekali saat ada internet, peta tetap jalan tanpa sinyal.
+     Di Android pilih menu browser lalu "Tambahkan ke layar utama".</p>
+  <ul>
+    <li><span class="contoh pasti"></span> titik dari OpenStreetMap (posisi tercatat).</li>
+    <li><span class="contoh kira"></span> posisi perkiraan, label diawali tanda "~". Cek papan peta di lokasi.</li>
+    <li>Garis rencana adalah garis lurus antar wahana. Jarak jalan kaki dihitung 1,3 kali garis lurus.</li>
+    <li>Wahana bisa tutup untuk perawatan. Cek tautan "Wahana tutup hari ini?" saat ada internet.</li>
+  </ul>
+  <p class="kecil">Data peta &copy; kontributor <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL).
+     Nama wahana dan syarat tinggi dari daftar wahana ancol.com. Data diperbarui <span id="tgl-data"></span>.</p>
+  <form method="dialog"><button>Tutup</button></form>
+</dialog>
+
+<script src="vendor/leaflet.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
