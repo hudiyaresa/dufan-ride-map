@@ -17,8 +17,11 @@
   const M_PER_MENIT = 60;        // relaxed family pace
 
   // ------------------------------------------------------------------ state
-  const st = Object.assign({ rencana: [], sudah: [], kat: 'semua', tinggi: '', koreksi: {} },
+  const st = Object.assign({ rencana: [], sudah: [], kat: [], tinggi: '', koreksi: {}, fasil: [] },
     JSON.parse(localStorage.getItem(KUNCI) || '{}'));
+  // categories used to be a single string; now a list, empty = all
+  if (!Array.isArray(st.kat)) st.kat = st.kat && st.kat !== 'semua' ? [st.kat] : [];
+  if (!Array.isArray(st.fasil)) st.fasil = [];
   const simpan = () => localStorage.setItem(KUNCI, JSON.stringify(st));
   // ?tinggi=105-110 presets the child height filter (shareable link)
   const qs = new URLSearchParams(location.search);
@@ -103,12 +106,53 @@
     color: b.w ? '#f59e0b' : '#cbd5e1', weight: 1, fillColor: b.w ? '#fef3c7' : '#e2e8f0', fillOpacity: 0.9, interactive: false,
   }).addTo(map));
 
+  // facilities: toilets, food and prayer rooms are hidden until their toggle is on; gates and info stay visible
+  const GRUP_FASIL = {
+    toilet: { ikon: '\u{1F6BB}', label: 'Toilet', jenis: ['toilets'] },
+    makan: { ikon: '\u{1F374}', label: 'Makan', jenis: ['restaurant', 'fast_food', 'cafe', 'food_court', 'ice_cream', 'makan'] },
+    mushola: { ikon: '\u{1F54C}', label: 'Mushola', jenis: ['place_of_worship'] },
+  };
+  const grupDari = jenis => Object.keys(GRUP_FASIL).find(g => GRUP_FASIL[g].jenis.includes(jenis));
+  const lapisFasil = Object.fromEntries(Object.keys(GRUP_FASIL).map(g => [g, L.layerGroup()]));
   D.fasilitas.forEach(f => {
-    const [ikon, label] = FASIL[f.jenis] || ['•', f.jenis];
-    L.marker([f.lat, f.lon], { icon: L.divIcon({ className: 'fasil', html: ikon, iconSize: [22, 22] }), keyboard: false })
-      .bindPopup(`<div class="popup"><h3>${esc(f.nama || label)}</h3><p>${esc(label)}${f.sumber ? ' · ' + esc(f.sumber) : ''}</p></div>`)
-      .addTo(map);
+    const g = grupDari(f.jenis);
+    const [ikon, label] = g ? [GRUP_FASIL[g].ikon, GRUP_FASIL[g].label] : (FASIL[f.jenis] || ['•', f.jenis]);
+    const m = L.marker([f.lat, f.lon], { icon: L.divIcon({ className: 'fasil' + (g ? ' fasil-' + g : ''), html: ikon, iconSize: [26, 26] }), keyboard: false })
+      .bindPopup(() => {
+        const d = fmtM(jarak(titikAwal(), f) * FAKTOR_JALAN) + (saya ? ' dari kamu' : ' dari pintu masuk');
+        return `<div class="popup"><h3>${esc(f.nama || label)}</h3><p>${esc(label)}${f.ket ? ' · ' + esc(f.ket) : ''}</p>
+          <p>±${d} jalan kaki</p>${f.sumber ? `<p class="kecil">Sumber: ${esc(f.sumber)}</p>` : ''}</div>`;
+      });
+    m.addTo(g ? lapisFasil[g] : map);
   });
+  const tombolFasil = $('#fasil-toggle');
+  Object.entries(GRUP_FASIL).forEach(([g, info]) => {
+    const n = D.fasilitas.filter(f => grupDari(f.jenis) === g).length;
+    if (!n) return;
+    const b = document.createElement('button');
+    b.dataset.g = g;
+    b.innerHTML = `${info.ikon} ${info.label} <small>${n}</small>`;
+    tombolFasil.appendChild(b);
+  });
+  function aturFasil(umumkan) {
+    Object.keys(GRUP_FASIL).forEach(g => {
+      const on = st.fasil.includes(g);
+      if (on && !map.hasLayer(lapisFasil[g])) lapisFasil[g].addTo(map);
+      if (!on && map.hasLayer(lapisFasil[g])) map.removeLayer(lapisFasil[g]);
+      const b = tombolFasil.querySelector(`[data-g="${g}"]`);
+      if (b) { b.classList.toggle('aktif', on); b.setAttribute('aria-pressed', String(on)); }
+    });
+    if (umumkan && st.fasil.includes(umumkan)) {
+      const daftar = D.fasilitas.filter(f => grupDari(f.jenis) === umumkan);
+      const dekat = daftar.map(f => ({ f, d: jarak(titikAwal(), f) })).sort((a, b) => a.d - b.d)[0];
+      if (dekat) toast(`${GRUP_FASIL[umumkan].label} terdekat: ${dekat.f.nama || GRUP_FASIL[umumkan].label}, ±${fmtM(dekat.d * FAKTOR_JALAN)} ${saya ? 'dari kamu' : 'dari pintu masuk'}`, 3500);
+    }
+  }
+  tombolFasil.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    toggle(st.fasil, b.dataset.g); aturFasil(b.dataset.g);
+  });
+  aturFasil();
 
   // rides
   const penanda = {};
@@ -173,17 +217,28 @@
   const chips = $('#chips');
   [['semua', 'Semua']].concat(Object.entries(KAT).map(([k, v]) => [k, v.label])).forEach(([k, lbl]) => {
     const b = document.createElement('button');
-    b.className = 'chip' + (st.kat === k ? ' aktif' : '');
+    b.className = 'chip';
     b.dataset.k = k;
+    b.setAttribute('aria-pressed', 'false');
     b.innerHTML = (KAT[k] ? `<i style="background:${KAT[k].warna}"></i>` : '') + lbl;
     chips.appendChild(b);
   });
+  // several categories can be on at once; "Semua" clears the selection
+  function aturChip() {
+    chips.querySelectorAll('.chip').forEach(x => {
+      const on = x.dataset.k === 'semua' ? st.kat.length === 0 : st.kat.includes(x.dataset.k);
+      x.classList.toggle('aktif', on);
+      x.setAttribute('aria-pressed', String(on));
+    });
+  }
   chips.addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b) return;
-    st.kat = b.dataset.k; simpan();
-    chips.querySelectorAll('.chip').forEach(x => x.classList.toggle('aktif', x === b));
-    segarkan();
+    if (b.dataset.k === 'semua') st.kat = [];
+    else toggle(st.kat, b.dataset.k);
+    if (st.kat.length === Object.keys(KAT).length) st.kat = [];
+    simpan(); aturChip(); segarkan();
   });
+  aturChip();
   $('#tinggi').value = st.tinggi;
   $('#tinggi').addEventListener('change', e => { st.tinggi = e.target.value; simpan(); segarkan(); });
   $('#cari').addEventListener('input', () => segarkan());
@@ -191,7 +246,7 @@
   function cocok(w) {
     const q = $('#cari').value.trim().toLowerCase();
     if (q && !w.nama.toLowerCase().includes(q)) return false;
-    return st.kat === 'semua' || w.kategori === st.kat;
+    return st.kat.length === 0 || st.kat.includes(w.kategori);
   }
 
   // ------------------------------------------------------------------ route plan (nearest neighbour)
@@ -263,7 +318,7 @@
     };
     const daftar = wahana.filter(cocok);
     const grup = [
-      ['Cocok', daftar.filter(w => status(w) === 'ya' && !st.sudah.includes(w.id))],
+      [st.tinggi ? 'Cocok' : 'Belum dinaiki', daftar.filter(w => status(w) === 'ya' && !st.sudah.includes(w.id))],
       ['Ukur tinggi dulu', daftar.filter(w => status(w) === 'ragu' && !st.sudah.includes(w.id))],
       ['Sudah dinaiki', daftar.filter(w => st.sudah.includes(w.id))],
       ['Belum boleh untuk tinggi ini', daftar.filter(w => status(w) === 'tidak' && !st.sudah.includes(w.id))],
@@ -286,7 +341,7 @@
     const sudahDiRencana = st.rencana.filter(id => st.sudah.includes(id)).map(id => byId[id]).filter(Boolean);
     const tanpaPosisi = st.rencana.map(id => byId[id]).filter(w => w && w.lat == null && !st.sudah.includes(w.id));
     let html = '';
-    const bisaIsi = wahana.filter(w => status(w) === 'ya' && w.lat != null && !st.sudah.includes(w.id) && !st.rencana.includes(w.id));
+    const bisaIsi = wahana.filter(w => cocok(w) && status(w) === 'ya' && w.lat != null && !st.sudah.includes(w.id) && !st.rencana.includes(w.id));
     if (!st.rencana.length) {
       html = '<div class="kosong">Belum ada rencana. Tekan + di daftar wahana atau di titik peta. Urutan dihitung otomatis dari yang terdekat.</div>';
     } else {
@@ -300,7 +355,7 @@
     }
     const nKoreksi = Object.keys(st.koreksi).length;
     html += `<div class="aksi">
-      ${st.tinggi && bisaIsi.length ? `<button data-a="isi-cocok" class="utama">+ Semua yang cocok untuk ${esc(st.tinggi)} cm (${bisaIsi.length})</button>` : ''}
+      ${st.tinggi && bisaIsi.length ? `<button data-a="isi-cocok" class="utama">+ Semua yang cocok untuk ${esc(st.tinggi)} cm${st.kat.length ? ' (' + st.kat.map(k => KAT[k].label).join(', ') + ')' : ''}: ${bisaIsi.length} wahana</button>` : ''}
       ${st.rencana.length ? '<button data-a="hapus-rencana">Hapus rencana</button>' : ''}
       ${st.sudah.length ? '<button data-a="reset-sudah">Hapus centang</button>' : ''}
       ${nKoreksi ? `<button data-a="ekspor">Ekspor ${nKoreksi} koreksi posisi</button>` : ''}
@@ -320,7 +375,7 @@
       case 'sudah': toggle(st.sudah, w.id); segarkan(); break;
       case 'lihat': terbangKe(w); break;
       case 'isi-cocok':
-        wahana.forEach(x => { if (status(x) === 'ya' && x.lat != null && !st.sudah.includes(x.id) && !st.rencana.includes(x.id)) st.rencana.push(x.id); });
+        wahana.forEach(x => { if (cocok(x) && status(x) === 'ya' && x.lat != null && !st.sudah.includes(x.id) && !st.rencana.includes(x.id)) st.rencana.push(x.id); });
         simpan(); segarkan(); toast('Rencana diisi. Urutan mulai dari yang terdekat.');
         break;
       case 'hapus-rencana': if (confirm('Hapus semua wahana dari rencana?')) { st.rencana = []; simpan(); segarkan(); } break;
@@ -448,7 +503,7 @@
   }
   function renderGaleri() {
     const urut = urutanGaleri();
-    const judul = ['Cocok', 'Ukur tinggi dulu', 'Sudah dinaiki', 'Belum boleh untuk tinggi ini'];
+    const judul = [st.tinggi ? 'Cocok' : 'Belum dinaiki', 'Ukur tinggi dulu', 'Sudah dinaiki', 'Belum boleh untuk tinggi ini'];
     const rank = w => st.sudah.includes(w.id) ? 2 : ({ ya: 0, ragu: 1, tidak: 3 })[status(w)];
     const pakaiGrup = !!st.tinggi || st.sudah.length > 0;
     let isi = '', grupLalu = -1;
