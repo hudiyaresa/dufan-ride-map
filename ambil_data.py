@@ -24,6 +24,7 @@ import re
 import sys
 import unicodedata
 from pathlib import Path
+from urllib.parse import quote
 
 import requests
 
@@ -262,9 +263,31 @@ def baca_fasilitas_manual() -> list[dict]:
                  "sumber": r.get("sumber", "")} for r in csv.DictReader(f) if r.get("lat")]
 
 
+def baca_deskripsi() -> dict[str, str]:
+    """Short ride descriptions written for this map (not copied from ancol.com)."""
+    p = DATA / "deskripsi.csv"
+    if not p.exists():
+        return {}
+    with p.open(encoding="utf-8-sig") as f:
+        return {norm(r["nama"]): r["ringkas"].strip() for r in csv.DictReader(f)}
+
+
+def foto_wahana(w: dict) -> list[str]:
+    """Photo URLs on ancol.com (768 px webp). The page hotlinks them; nothing is copied into the repo."""
+    hasil = []
+    for img in sorted(w.get("images") or [], key=lambda i: int(i.get("ordinal_no") or 0)):
+        if img.get("category") != "gambar":
+            continue
+        u = img.get("small_image_url") or img.get("image_url")
+        if u:
+            hasil.append(quote(u, safe=":/%.-_~"))
+    return hasil
+
+
 def susun_wahana(semua: list[dict], wahana_osm: list[dict], gmaps: list[dict], batas: list[list[float]],
                  kawasan: list[dict]) -> list[dict]:
     manual = baca_manual()
+    deskripsi = baca_deskripsi()
     osm_by = {}
     for w in wahana_osm:
         if w["nama"]:
@@ -288,6 +311,11 @@ def susun_wahana(semua: list[dict], wahana_osm: list[dict], gmaps: list[dict], b
         }
         if kunci in PERINGATAN:
             item["peringatan"] = PERINGATAN[kunci]
+        if kunci in deskripsi:
+            item["ringkas"] = deskripsi[kunci]
+        foto = foto_wahana(w)
+        if foto:
+            item["foto"] = foto
         pos = None
         if kunci in manual:
             m = manual[kunci]
