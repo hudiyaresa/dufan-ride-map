@@ -16,7 +16,47 @@ button, select, input { font: inherit; }
 
 #atas { padding: 8px 10px 6px; background: var(--biru); color: #fff; z-index: 1000; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
 #atas .baris { display: flex; align-items: center; gap: 8px; }
-#atas h1 { font-size: 17px; margin: 0; flex: 1; }
+#atas h1 { font-size: 17px; margin: 0; }
+#nav { flex: 1; display: flex; gap: 4px; background: #ffffff22; border-radius: 10px; padding: 3px; }
+#nav a { flex: 1; text-align: center; color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; padding: 5px 6px; border-radius: 8px; white-space: nowrap; }
+#nav a.aktif { background: #fff; color: var(--biru); }
+.halaman { position: absolute; inset: 0; z-index: 960; background: #f8fafc; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.halaman[hidden], #lembar[hidden], #kontrol[hidden] { display: none !important; }
+.galeri-atas { padding: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--abu); }
+.galeri-atas button { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--garis); background: #fff; font-size: 13px; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 0 10px 16px; }
+@media (min-width: 700px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1000px) { .grid { grid-template-columns: repeat(5, 1fr); } }
+.grid .kelompok { grid-column: 1 / -1; border-radius: 6px; }
+.kartu { position: relative; display: block; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.15); color: var(--teks); text-decoration: none; }
+.kartu img, .foto-pop { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #e2e8f0; }
+.kartu .info { padding: 7px 9px 9px; }
+.kartu .nama { font-weight: 700; font-size: 14px; line-height: 1.2; }
+.kartu .sub { font-size: 12px; color: var(--abu); margin-top: 2px; }
+.kartu.tidak img { filter: grayscale(.85); opacity: .65; }
+.kartu.sudah img { opacity: .55; }
+.lencana { position: absolute; top: 6px; left: 6px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.lencana.ya { background: #059669; color: #fff; }
+.lencana.ragu { background: #f59e0b; color: #fff; }
+.lencana.tidak { background: #64748b; color: #fff; }
+.lencana.sudah { background: #166534; color: #fff; }
+.titik-kat { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.detail-atas { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; padding: 8px 10px; background: #f8fafcee; border-bottom: 1px solid var(--garis); }
+.detail-atas button, .detail-atas a { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--garis); background: #fff; color: var(--teks); text-decoration: none; font-size: 14px; }
+.detail-atas .spasi { flex: 1; }
+.strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; background: #0f172a; }
+.strip img { flex: none; width: 100%; max-height: 62vh; aspect-ratio: 4 / 3; object-fit: contain; scroll-snap-align: center; }
+.isi-detail { padding: 12px 14px 24px; max-width: 760px; }
+.isi-detail h2 { margin: 6px 0 4px; font-size: 22px; }
+.isi-detail .meta { color: var(--abu); font-size: 14px; }
+.isi-detail .ringkas-teks { font-size: 16px; margin: 10px 0; }
+.isi-detail .tombol { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.isi-detail .tombol button, .isi-detail .tombol a { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--garis); background: #fff; color: var(--teks); text-decoration: none; font-size: 15px; }
+.isi-detail .tombol .on { background: var(--biru); color: #fff; border-color: var(--biru); }
+.isi-detail .status { display: inline-block; margin-top: 6px; }
+.isi-detail .status .lencana { position: static; display: inline-block; font-size: 13px; padding: 3px 10px; }
+.kredit { font-size: 11px; color: var(--abu); margin-top: 14px; }
+.foto-pop { height: 120px; aspect-ratio: auto; border-radius: 6px; margin-bottom: 6px; cursor: pointer; }
 #atas input { width: 100%; margin: 6px 0; padding: 8px 10px; border-radius: 10px; border: 0; }
 .ikon { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #fff8; background: transparent; color: #fff; font-weight: 700; }
 .net { font-size: 12px; opacity: .85; }
