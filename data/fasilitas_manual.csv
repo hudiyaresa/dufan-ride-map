@@ -1,5 +1,23 @@
-nama,jenis,lat,lon,sumber
-Gerbang masuk dan keluar Dufan,pintu,-6.1275062,106.8342693,Google Maps
-Musholla As-Salam,place_of_worship,-6.125812,106.833076,Google Maps
-Musholla Dunia Kartun,place_of_worship,-6.125671,106.834474,Google Maps
-Toilet,toilets,-6.1237248,106.830708,Google Maps
+nama,jenis,lat,lon,sumber,ket
+Gerbang masuk dan keluar Dufan,pintu,-6.1275062,106.8342693,Google Maps,
+Musholla As-Salam,place_of_worship,-6.125812,106.833076,Google Maps,dekat pintu masuk
+Musholla Dunia Kartun,place_of_worship,-6.125671,106.834474,Google Maps,
+Masjid Al-Firdaus,place_of_worship,-6.122484,106.830758,Google Maps,dekat Istana Boneka
+Toilet,toilets,-6.1237248,106.830708,Google Maps,
+Toilet Dunia Kartun,toilets,-6.125614,106.834356,Google Maps,
+Toilet area parkir,toilets,-6.128476,106.833415,Google Maps,di luar gerbang
+McD Dunia Fantasi,fast_food,-6.123908,106.833057,Google Maps,cepat saji
+Yoshinoya,restaurant,-6.123805,106.831835,Google Maps,nasi Jepang
+Baso A Fung,restaurant,-6.123399,106.830632,Google Maps,bakso
+Baso A Fung (dekat Ice Age),restaurant,-6.123926,106.832196,Google Maps,bakso
+Se'Indonesia,fast_food,-6.123091,106.831293,Google Maps,makanan Indonesia
+Super Bento,restaurant,-6.123211,106.831487,Google Maps,nasi Jepang
+Ancol Noodle House,restaurant,-6.123437,106.831569,Google Maps,mi
+Burger Bangor,fast_food,-6.123187,106.831757,Google Maps,burger
+Yellowdokk,restaurant,-6.124199,106.831591,Google Maps,makanan Korea
+Shihlin,fast_food,-6.123394,106.831056,Google Maps,jajanan Taiwan
+Lawson Dufan,fast_food,-6.123152,106.833102,Google Maps,minimarket
+Chatime,cafe,-6.125115,106.833612,Google Maps,minuman
+Susu Mbok Darmi,cafe,-6.12555,106.834545,Google Maps,minuman
+Hop-Hop Bubble Drink,cafe,-6.124177,106.83082,Google Maps,minuman
+Zara Turkish Ice Cream,ice_cream,-6.123942,106.830658,Google Maps,es krim
