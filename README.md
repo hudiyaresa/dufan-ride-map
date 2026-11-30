@@ -10,13 +10,15 @@ The interface is in Indonesian because most visitors are.
 - Shows 30 of the 32 rides in the official ancol.com ride list on a map drawn from OpenStreetMap data, with the
   park zones, paths, water, toilets and prayer rooms.
 - Shows where you are with the phone GPS. The ride list then sorts by distance.
-- Filters by type (kids, family, water, extreme) and by a child's height. The list is grouped into rides that fit,
+- Filters by type (kids, family, water, extreme; pick several at once) and by a child's height. The list is grouped into rides that fit,
   rides to measure first (the limit falls inside the chosen range), rides already done and rides not allowed yet,
   using the height and age limits from ancol.com. One button fills the plan with every ride that fits.
 - Marks rides as done. Done rides get a tick on the map and move to the bottom of the list. If the GPS shows you
   standing near a ride for two minutes, the page asks whether you rode it.
 - Builds a route: add rides to the plan and it orders them nearest first from where you stand, with a rough
   walking distance and time. Tick rides off as you go. The plan is kept in the browser.
+- Shows toilets, places to eat and prayer rooms on demand. They stay hidden until you switch them on with the
+  buttons on the map, and switching one on tells you the nearest.
 - Has a ride gallery: every ride has a photo and a one-line description of what it is, and a detail page with the
   photos larger. Map popups show the photo too, and "Lihat di peta" jumps from a ride page back to its spot on the
   map. The phone's back button works between the pages.
@@ -44,6 +46,7 @@ page when you are online.
 | 22 ride positions (dashed dots) | Google Maps place pins | Checked against the 8 OSM rides: 3 to 25 m apart. To be replaced by on-site GPS readings |
 | Kontiki, Happy Family The Ride | Estimated | Kontiki is part of Ice Age. Happy Family is likely in the old 4D theatre |
 | Ride names, height limits, types | ancol.com ride list | Facts only. Each ride links to its ancol.com page |
+| Food, toilets, prayer rooms | OpenStreetMap and Google Maps place pins | `data/fasilitas_manual.csv`, 15 food and drink spots inside the park |
 | Ride photos | ancol.com | Shown straight from ancol.com and owned by Ancol. Not stored in this repo, only cached on the phone |
 | One-line ride descriptions | Written for this map | `data/deskripsi.csv` |
 | Rumah Miring, The Conjuring House | Not placed yet | Listed as "lokasi belum tercatat" |
