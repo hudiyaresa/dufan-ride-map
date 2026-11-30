@@ -17,6 +17,9 @@ The interface is in Indonesian because most visitors are.
   standing near a ride for two minutes, the page asks whether you rode it.
 - Builds a route: add rides to the plan and it orders them nearest first from where you stand, with a rough
   walking distance and time. Tick rides off as you go. The plan is kept in the browser.
+- Has a ride gallery: every ride has a photo and a one-line description of what it is, and a detail page with the
+  photos larger. Map popups show the photo too, and "Lihat di peta" jumps from a ride page back to its spot on the
+  map. The phone's back button works between the pages.
 - Lets you fix a ride position on site. Stand at the ride entrance, open the ride and tap "Saya di sini". The
   readings can be exported as CSV and merged into `data/posisi_manual.csv`.
 
@@ -24,9 +27,10 @@ Solid dots come from OpenStreetMap. Dashed dots with a "~" label are approximate
 
 ## Use it at the park
 
-1. Open the site once while you have signal. The service worker stores everything it needs (about 280 KB).
-2. On Android, use the browser menu and pick "Add to Home screen". On iPhone, use Share, then "Add to Home Screen".
-3. In the park, tap the target button to show your position.
+1. Open the site once while you have signal. The service worker stores the map and app (about 300 KB).
+2. Open "Galeri wahana" and tap "Simpan semua foto untuk offline" (about 2.5 MB) if you want the photos offline too.
+3. On Android, use the browser menu and pick "Add to Home screen". On iPhone, use Share, then "Add to Home Screen".
+4. In the park, tap the target button to show your position.
 
 Rides close for maintenance without notice. The "Wahana tutup hari ini?" link opens the ancol.com ride status
 page when you are online.
@@ -39,7 +43,9 @@ page when you are online.
 | 8 ride positions (solid dots) | OpenStreetMap | Halilintar, Istana Boneka, Niagara-Gara and others |
 | 22 ride positions (dashed dots) | Google Maps place pins | Checked against the 8 OSM rides: 3 to 25 m apart. To be replaced by on-site GPS readings |
 | Kontiki, Happy Family The Ride | Estimated | Kontiki is part of Ice Age. Happy Family is likely in the old 4D theatre |
-| Ride names, height limits, types | ancol.com ride list | Facts only. Descriptions are not copied, each ride links to its ancol.com page |
+| Ride names, height limits, types | ancol.com ride list | Facts only. Each ride links to its ancol.com page |
+| Ride photos | ancol.com | Shown straight from ancol.com and owned by Ancol. Not stored in this repo, only cached on the phone |
+| One-line ride descriptions | Written for this map | `data/deskripsi.csv` |
 | Rumah Miring, The Conjuring House | Not placed yet | Listed as "lokasi belum tercatat" |
 
 The map does not load map tiles unless you press the OSM button, so it does not depend on tile servers offline.
