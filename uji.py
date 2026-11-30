@@ -76,6 +76,32 @@ try:
         page.screenshot(path=str(OUT / "9_rencana_cocok.png"))
         page.select_option("#tinggi", "")
 
+        # two categories at once, then back to all
+        page.click(".tab button[data-tab=daftar]")
+        page.click(".chip[data-k=anak]")
+        page.click(".chip[data-k=keluarga]")
+        page.wait_for_timeout(300)
+        aktif = page.locator(".chip.aktif").all_inner_texts()
+        n_item = page.locator("#tab-daftar .item").count()
+        print("kategori ganda:", aktif, "| wahana di daftar", n_item)
+        page.click(".chip[data-k=semua]")
+        page.wait_for_timeout(200)
+        print("setelah Semua:", page.locator(".chip.aktif").all_inner_texts(), "| wahana", page.locator("#tab-daftar .item").count())
+
+        # facility toggles: hidden by default, shown when switched on
+        page.evaluate("document.querySelector('#lembar').classList.add('tertutup')")
+        print("fasilitas sebelum:", page.locator(".fasil-toilet, .fasil-makan, .fasil-mushola").count())
+        for g in ["toilet", "makan", "mushola"]:
+            page.click(f"#fasil-toggle [data-g={g}]")
+            page.wait_for_timeout(300)
+        print("fasilitas setelah dinyalakan: toilet", page.locator(".fasil-toilet").count(), "| makan",
+              page.locator(".fasil-makan").count(), "| mushola", page.locator(".fasil-mushola").count(),
+              "| toast:", page.locator("#toast").inner_text())
+        page.screenshot(path=str(OUT / "14_fasilitas.png"))
+        page.click("#fasil-toggle [data-g=makan]")
+        page.wait_for_timeout(300)
+        print("makan disembunyikan:", page.locator(".fasil-makan").count())
+
         # popup on a ride
         page.evaluate("document.querySelector('#lembar').classList.add('tertutup')")
         page.locator(".label-wahana", has_text="Tornado").first.wait_for(state="attached")
