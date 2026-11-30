@@ -1,0 +1,7 @@
+# download caches and working notes, not for the public repo
+data/list_wahana.json
+data/osm_dufan.json
+data/gmaps_wahana*.csv
+LANJUTKAN.md
+__pycache__/
+uji_hasil/
