@@ -1,7 +1,7 @@
 /* Cache the app shell so the map works without signal inside the park.
    Ride photos are shown straight from ancol.com and kept in a separate cache once seen (or saved from the gallery).
    Map tiles from tile.openstreetmap.org are NOT cached here (OSM tile policy); the vector map in data.js is enough. */
-const VERSI = 'dufan-peta-3';
+const VERSI = 'dufan-peta-4';
 const FOTO = 'dufan-foto';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'vendor/leaflet.js', 'vendor/leaflet.css',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
