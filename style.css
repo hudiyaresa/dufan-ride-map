@@ -40,6 +40,11 @@ button, select, input { font: inherit; }
 .lencana.ragu { background: #f59e0b; color: #fff; }
 .lencana.tidak { background: #64748b; color: #fff; }
 .lencana.sudah { background: #166534; color: #fff; }
+.lencana.perawatan { background: #b91c1c; color: #fff; }
+#info-filter { position: absolute; left: 10px; top: 56px; z-index: 900; padding: 6px 12px; border-radius: 999px; border: 1px solid #f59e0b; background: #fffbebf2; color: #92400e; font-size: 13px; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+#info-filter[hidden] { display: none; }
+.filter-info { background: #fffbeb; color: #92400e; border-bottom: 1px solid #fde68a; }
+.filter-info button { margin-left: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid #f59e0b; background: #fff; color: #92400e; font-size: 13px; font-weight: 600; }
 .titik-kat { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
 .detail-atas { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; padding: 8px 10px; background: #f8fafcee; border-bottom: 1px solid var(--garis); }
 .detail-atas button, .detail-atas a { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--garis); background: #fff; color: var(--teks); text-decoration: none; font-size: 14px; }
