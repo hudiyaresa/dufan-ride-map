@@ -8,6 +8,7 @@
     keluarga: { label: 'Keluarga', warna: '#059669' },
     air: { label: 'Air', warna: '#2563eb' },
     ekstrem: { label: 'Ekstrem', warna: '#dc2626' },
+    pertunjukan: { label: 'Pertunjukan', warna: '#7c3aed' },
   };
   const FASIL = { toilets: ['\u{1F6BB}', 'Toilet'], place_of_worship: ['\u{1F54C}', 'Mushola'], pintu: ['\u{1F6AA}', 'Pintu'],
     restaurant: ['\u{1F374}', 'Makan'], fast_food: ['\u{1F374}', 'Makan'], cafe: ['☕', 'Kafe'],
@@ -77,7 +78,8 @@
   }
   function teksLabel(w) {
     const sudah = st.sudah.includes(w.id);
-    return (sudah ? '✓ ' : '') + (w.pasti ? '' : '~') + esc(w.nama) + (!sudah && status(w) === 'ragu' ? ' ?' : '');
+    return (sudah ? '✓ ' : '') + (w.pasti ? '' : '~') + esc(w.nama) + (!sudah && status(w) === 'ragu' ? ' ?' : '') +
+      (!sudah && w.perawatan ? ' (tutup)' : '');
   }
   const titikAwal = () => saya || D.pintu;
 
@@ -184,6 +186,8 @@
       ${status(w) === 'ragu' ? `<p class="peringatan">Batas ${esc(syarat(w))}. Ukur anak di papan ukur depan wahana.</p>` : ''}
       ${w.peringatan ? `<p class="peringatan">${esc(w.peringatan)}</p>` : ''}
       ${jrk ? `<p>±${jrk} jalan kaki</p>` : ''}
+      ${infoBuka(w) ? `<p><b>${esc(infoBuka(w))}</b></p>` : ''}
+      ${w.catatan_tinggi ? `<p class="kecil">Tinggi: ${esc(w.catatan_tinggi)}</p>` : ''}
       <p class="kecil">${w.pasti ? 'Posisi tercatat' : 'Posisi perkiraan'}: ${esc(w.sumber || '')}${w.catatan ? '. ' + esc(w.catatan) : ''}</p>
       <div class="tombol">
         <button data-a="detail">Foto &amp; detail</button>
@@ -246,7 +250,30 @@
   function cocok(w) {
     const q = $('#cari').value.trim().toLowerCase();
     if (q && !w.nama.toLowerCase().includes(q)) return false;
-    return st.kat.length === 0 || st.kat.includes(w.kategori);
+    return st.kat.length === 0 || (w.tag || [w.kategori]).some(t => st.kat.includes(t));
+  }
+  // groups shared by the list and the gallery
+  const JUDUL_GRUP = () => [st.tinggi ? 'Cocok' : 'Belum dinaiki', 'Ukur tinggi dulu', 'Sedang perawatan', 'Sudah dinaiki', 'Belum boleh untuk tinggi ini'];
+  function grupDariWahana(w) {
+    if (st.sudah.includes(w.id)) return 3;
+    const s = status(w);
+    if (s === 'tidak') return 4;
+    if (w.perawatan) return 2;
+    return s === 'ragu' ? 1 : 0;
+  }
+  // tells how many rides the category filter or search hides, with a button to show all
+  function catatanFilter() {
+    const q = $('#cari').value.trim();
+    const n = wahana.length - wahana.filter(cocok).length;
+    if (!n) return '';
+    const apa = [st.kat.length ? 'kategori ' + st.kat.map(k => KAT[k].label).join(', ') : '', q ? `pencarian "${esc(q)}"` : ''].filter(Boolean).join(' dan ');
+    return `<div class="ringkas filter-info">${n} wahana disembunyikan oleh ${apa}. <button data-a="semua-kat">Tampilkan semua</button></div>`;
+  }
+  function tampilkanSemua() { st.kat = []; $('#cari').value = ''; simpan(); aturChip(); segarkan(); }
+  function infoBuka(w) {
+    if (w.perawatan) return `Sedang perawatan (info ancol.com ${D.operasional_dibaca || ''})`;
+    if (w.jadwal) return w.jadwal;
+    return w.buka ? `Buka ${w.buka}` : '';
   }
 
   // ------------------------------------------------------------------ route plan (nearest neighbour)
@@ -280,7 +307,7 @@
     const warna = KAT[w.kategori].warna;
     const s = status(w);
     const kelas = ['item', s === 'tidak' ? 'tidak-boleh' : s === 'ragu' ? 'ragu' : '', st.sudah.includes(w.id) ? 'sudah' : ''].join(' ');
-    const sub = [KAT[w.kategori].label, w.kawasan ? w.kawasan.replace(/^Kawasan /, '') : '', syarat(w),
+    const sub = [KAT[w.kategori].label, w.kawasan ? w.kawasan.replace(/^Kawasan /, '') : '', syarat(w), infoBuka(w),
       w.lat == null ? 'lokasi belum tercatat' : (w.pasti ? '' : 'posisi perkiraan')].filter(Boolean).join(' · ');
     return `<div class="${kelas}" data-id="${w.id}">
       ${opsi && opsi.no ? `<div class="urut" style="position:static">${opsi.no}</div>` : `<span class="warna${w.pasti ? '' : ' kira'}" style="background:${warna};color:${warna}"></span>`}
@@ -298,7 +325,7 @@
       if (tampil && !map.hasLayer(m)) m.addTo(map);
       if (!tampil && map.hasLayer(m)) m.remove();
       const sudah = st.sudah.includes(w.id);
-      const redup = !boleh(w) || sudah;
+      const redup = !boleh(w) || sudah || !!w.perawatan;
       m.setStyle({ opacity: redup ? 0.35 : 1, fillOpacity: redup ? 0.15 : (w.pasti ? 1 : 0.35) });
       const tt = m.getTooltip();
       if (tt) {
@@ -317,14 +344,12 @@
       return saya ? da - db : a.nama.localeCompare(b.nama, 'id');
     };
     const daftar = wahana.filter(cocok);
-    const grup = [
-      [st.tinggi ? 'Cocok' : 'Belum dinaiki', daftar.filter(w => status(w) === 'ya' && !st.sudah.includes(w.id))],
-      ['Ukur tinggi dulu', daftar.filter(w => status(w) === 'ragu' && !st.sudah.includes(w.id))],
-      ['Sudah dinaiki', daftar.filter(w => st.sudah.includes(w.id))],
-      ['Belum boleh untuk tinggi ini', daftar.filter(w => status(w) === 'tidak' && !st.sudah.includes(w.id))],
-    ];
-    const pakaiGrup = !!st.tinggi || st.sudah.length > 0;
-    let isi = saya ? '' : '<div class="ringkas">Urut abjad. Tekan &#9678; untuk mengurutkan dari posisi kamu.</div>';
+    const nSembunyi = wahana.length - daftar.length;
+    $('#info-filter').hidden = !nSembunyi;
+    $('#info-filter').textContent = `${nSembunyi} wahana disembunyikan filter · Tampilkan semua`;
+    const grup = JUDUL_GRUP().map((judul, g) => [judul, daftar.filter(w => grupDariWahana(w) === g)]);
+    const pakaiGrup = !!st.tinggi || st.sudah.length > 0 || daftar.some(w => w.perawatan);
+    let isi = catatanFilter() + (saya ? '' : '<div class="ringkas">Urut abjad. Tekan &#9678; untuk mengurutkan dari posisi kamu.</div>');
     if (!daftar.length) isi += '<div class="kosong">Tidak ada wahana yang cocok.</div>';
     else if (pakaiGrup) {
       grup.forEach(([judul, ws]) => {
@@ -332,7 +357,7 @@
       });
     } else isi += daftar.slice().sort(urutJarak).map(w => baris(w)).join('');
     $('#tab-daftar').innerHTML = isi;
-    const nCocok = daftar.filter(w => boleh(w) && !st.sudah.includes(w.id)).length;
+    const nCocok = daftar.filter(w => grupDariWahana(w) <= 1).length;
     $('#n-daftar').textContent = `(${pakaiGrup ? nCocok : daftar.length})`;
 
     // plan
@@ -341,7 +366,7 @@
     const sudahDiRencana = st.rencana.filter(id => st.sudah.includes(id)).map(id => byId[id]).filter(Boolean);
     const tanpaPosisi = st.rencana.map(id => byId[id]).filter(w => w && w.lat == null && !st.sudah.includes(w.id));
     let html = '';
-    const bisaIsi = wahana.filter(w => cocok(w) && status(w) === 'ya' && w.lat != null && !st.sudah.includes(w.id) && !st.rencana.includes(w.id));
+    const bisaIsi = wahana.filter(w => cocok(w) && grupDariWahana(w) === 0 && w.kategori !== 'pertunjukan' && w.lat != null && !st.rencana.includes(w.id));
     if (!st.rencana.length) {
       html = '<div class="kosong">Belum ada rencana. Tekan + di daftar wahana atau di titik peta. Urutan dihitung otomatis dari yang terdekat.</div>';
     } else {
@@ -375,12 +400,13 @@
       case 'sudah': toggle(st.sudah, w.id); segarkan(); break;
       case 'lihat': terbangKe(w); break;
       case 'isi-cocok':
-        wahana.forEach(x => { if (cocok(x) && status(x) === 'ya' && x.lat != null && !st.sudah.includes(x.id) && !st.rencana.includes(x.id)) st.rencana.push(x.id); });
+        wahana.forEach(x => { if (cocok(x) && grupDariWahana(x) === 0 && x.kategori !== 'pertunjukan' && x.lat != null && !st.rencana.includes(x.id)) st.rencana.push(x.id); });
         simpan(); segarkan(); toast('Rencana diisi. Urutan mulai dari yang terdekat.');
         break;
       case 'hapus-rencana': if (confirm('Hapus semua wahana dari rencana?')) { st.rencana = []; simpan(); segarkan(); } break;
       case 'reset-sudah': if (confirm('Hapus semua tanda sudah naik?')) { st.sudah = []; simpan(); segarkan(); } break;
       case 'ekspor': ekspor(); break;
+      case 'semua-kat': tampilkanSemua(); break;
     }
   }
   function terbangKe(w) {
@@ -453,7 +479,7 @@
     if (!saya || saya.acc > 40) return;
     let terdekat = null, bd = Infinity;
     wahana.forEach(w => {
-      if (w.lat == null || st.sudah.includes(w.id) || sudahDitanya.has(w.id) || !boleh(w)) return;
+      if (w.lat == null || st.sudah.includes(w.id) || sudahDitanya.has(w.id) || !boleh(w) || w.perawatan || w.kategori === 'pertunjukan') return;
       const d = jarak(saya, w);
       if (d < bd) { bd = d; terdekat = w; }
     });
@@ -491,33 +517,32 @@
   const LABEL_STATUS = { ya: 'Cocok', ragu: 'Ukur dulu', tidak: 'Belum boleh' };
   function lencana(w) {
     if (st.sudah.includes(w.id)) return '<span class="lencana sudah">✓ Sudah</span>';
+    if (w.perawatan) return '<span class="lencana perawatan">Perawatan</span>';
     if (!st.tinggi) return '';
     const s = status(w);
     return `<span class="lencana ${s}">${LABEL_STATUS[s]}</span>`;
   }
   // gallery order follows the same groups as the ride list
   function urutanGaleri() {
-    const daftar = wahana.filter(cocok);
-    const rank = w => st.sudah.includes(w.id) ? 2 : ({ ya: 0, ragu: 1, tidak: 3 })[status(w)];
-    return daftar.slice().sort((a, b) => rank(a) - rank(b) || a.nama.localeCompare(b.nama, 'id'));
+    return wahana.filter(cocok).sort((a, b) => grupDariWahana(a) - grupDariWahana(b) || a.nama.localeCompare(b.nama, 'id'));
   }
   function renderGaleri() {
     const urut = urutanGaleri();
-    const judul = [st.tinggi ? 'Cocok' : 'Belum dinaiki', 'Ukur tinggi dulu', 'Sudah dinaiki', 'Belum boleh untuk tinggi ini'];
-    const rank = w => st.sudah.includes(w.id) ? 2 : ({ ya: 0, ragu: 1, tidak: 3 })[status(w)];
-    const pakaiGrup = !!st.tinggi || st.sudah.length > 0;
+    const judul = JUDUL_GRUP();
+    const pakaiGrup = !!st.tinggi || st.sudah.length > 0 || urut.some(w => w.perawatan);
     let isi = '', grupLalu = -1;
     urut.forEach(w => {
-      const g = rank(w);
+      const g = grupDariWahana(w);
       if (pakaiGrup && g !== grupLalu) { isi += `<div class="kelompok">${judul[g]}</div>`; grupLalu = g; }
-      const kelas = st.sudah.includes(w.id) ? 'sudah' : status(w);
+      const kelas = st.sudah.includes(w.id) ? 'sudah' : (w.perawatan ? 'tidak' : status(w));
       isi += `<a class="kartu ${kelas}" href="#wahana-${w.id}">
         ${w.foto ? `<img src="${esc(w.foto[0])}" alt="" loading="lazy">` : '<img alt="">'}
         ${lencana(w)}
         <div class="info"><div class="nama">${esc(w.nama)}</div>
-        <div class="sub"><span class="titik-kat" style="background:${KAT[w.kategori].warna}"></span>${esc(KAT[w.kategori].label)} · ${esc(syarat(w))}</div></div></a>`;
+        <div class="sub"><span class="titik-kat" style="background:${KAT[w.kategori].warna}"></span>${esc(KAT[w.kategori].label)} · ${esc(syarat(w))}</div>
+        ${infoBuka(w) ? `<div class="sub">${esc(infoBuka(w))}</div>` : ''}</div></a>`;
     });
-    $('#galeri').innerHTML = `<div class="galeri-atas"><span>${urut.length} wahana. Ketuk foto untuk detail.</span>
+    $('#galeri').innerHTML = catatanFilter() + `<div class="galeri-atas"><span>${urut.length} wahana. Ketuk foto untuk detail.</span>
       <button data-a="simpan-foto">Simpan semua foto untuk offline (±2,5 MB)</button></div>
       <div class="grid">${isi || '<div class="kosong">Tidak ada wahana yang cocok.</div>'}</div>`;
   }
@@ -540,7 +565,9 @@
         <h2>${esc(w.nama)}</h2>
         <div class="meta"><span class="titik-kat" style="background:${KAT[w.kategori].warna}"></span>${esc(KAT[w.kategori].label)}${w.kawasan ? ' · ' + esc(w.kawasan.replace(/^Kawasan /, '')) : ''} · ${esc(syarat(w))}</div>
         <div class="status">${lencana(w)}</div>
+        ${infoBuka(w) ? `<p class="meta"><b>${esc(infoBuka(w))}</b>${w.perawatan ? '. Cek ulang lewat tautan "Wahana tutup hari ini?"' : ''}</p>` : ''}
         ${w.ringkas ? `<p class="ringkas-teks">${esc(w.ringkas)}</p>` : ''}
+        ${w.catatan_tinggi ? `<p class="meta">Tinggi badan: ${esc(w.catatan_tinggi)}</p>` : ''}
         ${!sudah && s === 'ragu' ? `<p class="peringatan">Batas ${esc(syarat(w))}. Ukur anak di papan ukur depan wahana.</p>` : ''}
         ${!sudah && s === 'tidak' ? '<p class="peringatan">Belum boleh untuk tinggi yang dipilih.</p>' : ''}
         ${w.peringatan ? `<p class="peringatan">${esc(w.peringatan)}</p>` : ''}
@@ -573,8 +600,10 @@
   }
   let tujuanPeta = null;
   addEventListener('hashchange', () => { langkahInternal++; rute(); });
+  $('#info-filter').addEventListener('click', tampilkanSemua);
   $('#galeri').addEventListener('click', e => {
     const b = e.target.closest('[data-a="simpan-foto"]'); if (b) simpanFoto(b);
+    if (e.target.closest('[data-a="semua-kat"]')) tampilkanSemua();
   });
   $('#detail').addEventListener('click', e => {
     const a = e.target.closest('[data-a]'); if (!a) return;
@@ -591,14 +620,20 @@
     const urls = [...new Set(wahana.flatMap(w => w.foto || []))];
     tombol.disabled = true;
     let ok = 0;
+    // a photo is stored only after it really loads as an image, so a server error page is never kept
+    const muat = u => new Promise((jadi, gagal) => { const im = new Image(); im.onload = jadi; im.onerror = gagal; im.src = u; });
+    const tunggu = ms => new Promise(r => setTimeout(r, ms));
     try {
-      const c = await caches.open('dufan-foto');
+      const c = await caches.open('dufan-foto-2');
       for (const u of urls) {
-        try {
-          if (!(await c.match(u))) await c.put(u, await fetch(u, { mode: 'no-cors' }));
-          ok++;
-          tombol.textContent = `Menyimpan foto ${ok}/${urls.length}...`;
-        } catch (e) { /* skip one photo */ }
+        for (let coba = 0; coba < 2; coba++) {
+          try {
+            if (!(await c.match(u))) { await muat(u); await c.put(u, await fetch(u, { mode: 'no-cors' })); }
+            ok++;
+            tombol.textContent = `Menyimpan foto ${ok}/${urls.length}...`;
+            break;
+          } catch (e) { await tunggu(1500); }
+        }
       }
     } catch (e) { /* storage full or blocked */ }
     tombol.textContent = `${ok} dari ${urls.length} foto tersimpan untuk offline`;
