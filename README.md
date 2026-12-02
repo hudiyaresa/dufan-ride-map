@@ -7,8 +7,11 @@ The interface is in Indonesian because most visitors are.
 
 ## What it does
 
-- Shows 30 of the 32 rides in the official ancol.com ride list on a map drawn from OpenStreetMap data, with the
-  park zones, paths, water, toilets and prayer rooms.
+- Lists the 31 rides on Ancol's ride status chart, The Conjuring House and the two weekend shows, and puts 31 of
+  them on a map drawn from OpenStreetMap data, with the park zones, paths and water. Each ride shows its opening
+  time, and rides under maintenance are marked.
+- A ride can belong to more than one category (Istana Boneka is a water ride and a family ride), so filters do not
+  hide it by surprise. When a filter hides rides, the map and lists say how many and offer "Tampilkan semua".
 - Shows where you are with the phone GPS. The ride list then sorts by distance.
 - Filters by type (kids, family, water, extreme; pick several at once) and by a child's height. The list is grouped into rides that fit,
   rides to measure first (the limit falls inside the chosen range), rides already done and rides not allowed yet,
@@ -45,11 +48,13 @@ page when you are online.
 | 8 ride positions (solid dots) | OpenStreetMap | Halilintar, Istana Boneka, Niagara-Gara and others |
 | 22 ride positions (dashed dots) | Google Maps place pins | Checked against the 8 OSM rides: 3 to 25 m apart. To be replaced by on-site GPS readings |
 | Kontiki, Happy Family The Ride | Estimated | Kontiki is part of Ice Age. Happy Family is likely in the old 4D theatre |
-| Ride names, height limits, types | ancol.com ride list | Facts only. Each ride links to its ancol.com page |
+| Ride names, height limits, types | ancol.com ride and show lists | Facts only. Each ride links to its ancol.com page |
+| Height limits other sources disagree on | `data/tinggi_koreksi.csv` | Ontang-Anting, Gajah Beledug and Baku Toki use the stricter number from a March 2023 height table or Traveloka; the reason is shown in the app |
+| Opening times, maintenance, show times | Ancol ride status chart, read 2 December 2026 | `data/operasional.csv`. Changes often, so the app links to the live page |
 | Food, toilets, prayer rooms | OpenStreetMap and Google Maps place pins | `data/fasilitas_manual.csv`, 15 food and drink spots inside the park |
 | Ride photos | ancol.com | Shown straight from ancol.com and owned by Ancol. Not stored in this repo, only cached on the phone |
 | One-line ride descriptions | Written for this map | `data/deskripsi.csv` |
-| Rumah Miring, The Conjuring House | Not placed yet | Listed as "lokasi belum tercatat" |
+| Rumah Miring, The Conjuring House, Kisah Timi Emi | Not placed yet | Listed as "lokasi belum tercatat" |
 
 The map does not load map tiles unless you press the OSM button, so it does not depend on tile servers offline.
 
