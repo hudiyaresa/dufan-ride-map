@@ -84,8 +84,21 @@ try:
         aktif = page.locator(".chip.aktif").all_inner_texts()
         n_item = page.locator("#tab-daftar .item").count()
         print("kategori ganda:", aktif, "| wahana di daftar", n_item)
+        nama_tampil = page.locator("#tab-daftar .item .nama").all_inner_texts()
+        print("  Istana Boneka ikut (Air + Keluarga):", any("Istana Boneka" in n for n in nama_tampil),
+              "| Kereta Misteri tersembunyi:", not any("Kereta Misteri" in n for n in nama_tampil))
+        print("  info filter di peta:", page.locator("#info-filter").inner_text(), "| di daftar:",
+              page.locator("#tab-daftar .filter-info").count() == 1)
+        page.click("#tab-daftar .filter-info button")
+        page.wait_for_timeout(300)
+        print("  setelah Tampilkan semua:", page.locator(".chip.aktif").all_inner_texts(), "| wahana",
+              page.locator("#tab-daftar .item").count(), "| info filter tersembunyi", page.locator("#info-filter").is_hidden())
+        page.click(".chip[data-k=pertunjukan]")
+        page.wait_for_timeout(200)
+        print("  pertunjukan:", page.locator("#tab-daftar .item .nama").all_inner_texts())
         page.click(".chip[data-k=semua]")
         page.wait_for_timeout(200)
+        print("  label perawatan di peta:", page.locator(".label-wahana", has_text="(tutup)").all_inner_texts())
         print("setelah Semua:", page.locator(".chip.aktif").all_inner_texts(), "| wahana", page.locator("#tab-daftar .item").count())
 
         # facility toggles: hidden by default, shown when switched on
