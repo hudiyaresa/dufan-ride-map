@@ -127,15 +127,17 @@ def ambil_osm(segar: bool) -> dict:
     sys.exit("Overpass tidak bisa dihubungi. Coba lagi nanti.")
 
 
-def ambil_wahana(segar: bool) -> list[dict]:
-    cache = DATA / "list_wahana.json"
+def ambil_wahana(segar: bool, jenis: str = "permainan") -> list[dict]:
+    """ancol.com list for one type: permainan (rides) or pertunjukan (shows)."""
+    cache = DATA / ("list_wahana.json" if jenis == "permainan" else f"list_{jenis}.json")
     if cache.exists() and not segar:
         return json.loads(cache.read_text(encoding="utf-8"))
-    r = requests.get(LIST_WAHANA, headers={**UA, "X-Requested-With": "XMLHttpRequest"}, timeout=60)
+    url = LIST_WAHANA.replace("type=permainan", f"type={jenis}")
+    r = requests.get(url, headers={**UA, "X-Requested-With": "XMLHttpRequest"}, timeout=60)
     r.raise_for_status()
     d = r.json()
     cache.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
-    print(f"[ancol] {len(d)} wahana semua unit")
+    print(f"[ancol] {len(d)} {jenis} semua unit")
     return d
 
 
@@ -212,6 +214,7 @@ def susun_osm(d: dict) -> tuple[dict, list[list[float]], list[dict], list[dict]]
 
 # ---------------------------------------------------------------------------------------------- rides
 def kategori(w: dict, label: list[str]) -> str:
+    """Main category, used for the dot colour."""
     lab = {x.lower() for x in label}
     tmin = int(w.get("tinggi_min") or -1)
     if "permainan air" in lab:
@@ -221,6 +224,32 @@ def kategori(w: dict, label: list[str]) -> str:
     if "anak-anak" in lab and "dewasa" not in lab:
         return "anak"
     return "keluarga"
+
+
+def semua_kategori(w: dict, label: list[str], tmin: int) -> list[str]:
+    """Every category a ride belongs to, used by the filter. Istana Boneka is a water ride and a family ride."""
+    lab = {x.lower() for x in label}
+    tag = {kategori(w, label)}
+    if "anak-anak" in lab:
+        tag.add("anak")
+    if "keluarga" in lab:
+        tag.add("keluarga")
+    if "permainan air" in lab:
+        tag.add("air")
+    if "ahli" in lab or tmin >= 145:
+        tag.add("ekstrem")
+    # water rides a child can take with the family (Istana Boneka, Arung Jeram, Ice Age)
+    if "air" in tag and tmin <= 110:
+        tag.add("keluarga")
+    return sorted(tag)
+
+
+def baca_csv_per_nama(nama_file: str) -> dict[str, dict]:
+    p = DATA / nama_file
+    if not p.exists():
+        return {}
+    with p.open(encoding="utf-8-sig") as f:
+        return {norm(r["nama"]): r for r in csv.DictReader(f)}
 
 
 def baca_gmaps(path: Path | None) -> list[dict]:
@@ -290,9 +319,13 @@ def foto_wahana(w: dict) -> list[str]:
 
 
 def susun_wahana(semua: list[dict], wahana_osm: list[dict], gmaps: list[dict], batas: list[list[float]],
-                 kawasan: list[dict]) -> list[dict]:
+                 kawasan: list[dict], pertunjukan: list[dict] | None = None) -> list[dict]:
     manual = baca_manual()
     deskripsi = baca_deskripsi()
+    koreksi = baca_csv_per_nama("tinggi_koreksi.csv")
+    operasional = baca_csv_per_nama("operasional.csv")
+    show_ids = {str(x["id"]) for x in pertunjukan or []}
+    semua = list(semua) + list(pertunjukan or [])
     osm_by = {}
     for w in wahana_osm:
         if w["nama"]:
@@ -307,13 +340,36 @@ def susun_wahana(semua: list[dict], wahana_osm: list[dict], gmaps: list[dict], b
             label = [x.get("judul") for x in (json.loads(w["labels"]) if isinstance(w["labels"], str) else w["labels"] or [])]
         except (ValueError, TypeError):
             label = []
+        tmin, tmax = int(w.get("tinggi_min") or -1), int(w.get("tinggi_max") or -1)
         item = {
             "id": int(w["id"]), "nama": nama, "kategori": kategori(w, label),
-            "tmin": int(w.get("tinggi_min") or -1), "tmax": int(w.get("tinggi_max") or -1),
-            "umin": int(w.get("usia_min") or -1),
+            "tmin": tmin, "tmax": tmax, "umin": int(w.get("usia_min") or -1),
             "label": sorted({x for x in label if x}),
             "link": w.get("detail_link") or f"https://www.ancol.com/wahana/{w.get('slug_id')}",
         }
+        # height limits other sources disagree on: keep the stricter number and say why
+        if kunci in koreksi:
+            k = koreksi[kunci]
+            if (k.get("tmin") or "").strip():
+                item["tmin"] = int(k["tmin"])
+            if (k.get("tmax") or "").strip():
+                item["tmax"] = int(k["tmax"])
+            if (k.get("catatan") or "").strip():
+                item["catatan_tinggi"] = k["catatan"].strip()
+        if str(w["id"]) in show_ids:
+            item["kategori"] = "pertunjukan"
+            item["tag"] = ["pertunjukan"]
+        else:
+            item["tag"] = semua_kategori(w, label, item["tmin"])
+        # opening time and maintenance status from the ancol.com ride info chart
+        if kunci in operasional:
+            o = operasional[kunci]
+            if (o.get("buka") or "").strip():
+                item["buka"] = o["buka"].strip()
+            if (o.get("status") or "").strip() == "perawatan":
+                item["perawatan"] = True
+            if (o.get("jadwal") or "").strip():
+                item["jadwal"] = o["jadwal"].strip()
         if kunci in PERINGATAN:
             item["peringatan"] = PERINGATAN[kunci]
         if kunci in deskripsi:
@@ -355,9 +411,10 @@ def main() -> None:
 
     osm = ambil_osm(args.segar)
     semua = ambil_wahana(args.segar)
+    pertunjukan = [x for x in ambil_wahana(args.segar, "pertunjukan") if "'nama': 'Dufan" in str(x.get("unit"))]
     lapisan, batas, wahana_osm, fasilitas = susun_osm(osm)
     fasilitas += baca_fasilitas_manual()
-    wahana = susun_wahana(semua, wahana_osm, baca_gmaps(args.gmaps), batas, lapisan["kawasan"])
+    wahana = susun_wahana(semua, wahana_osm, baca_gmaps(args.gmaps), batas, lapisan["kawasan"], pertunjukan)
 
     # OSM rides that are not in the official list (old names, unnamed rides) are kept as grey shapes only.
     resmi = {norm(w["nama"]) for w in wahana}
@@ -367,6 +424,8 @@ def main() -> None:
         "dibuat": __import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M"),
         "batas": batas, "pintu": {"lat": PINTU[0], "lon": PINTU[1]},
         "lapisan": lapisan, "wahana": wahana, "fasilitas": fasilitas,
+        # date the opening hours and maintenance list (data/operasional.csv) were read from ancol.com
+        "operasional_dibaca": "2 Desember 2026",
         "osm_lain": [{"nama": w["nama"], "lat": w["lat"], "lon": w["lon"]} for w in lain],
     }
     js = "window.DUFAN = " + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n"
